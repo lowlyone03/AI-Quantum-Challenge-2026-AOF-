@@ -1,0 +1,154 @@
+Tổng quan đầu việc của A2 đến vòng chung kết
+
+I. Trách nhiệm chính của A2
+Đảm nhiệm vai trò Data Engineer (Kỹ sư dữ liệu) và Kỹ sư Machine Learning (Học máy), A2 là nhân sự thuộc nhóm IT. Trọng tâm công việc của vị trí này xoay quanh việc cào dữ liệu (scrape), xây dựng hệ thống luân chuyển dữ liệu (pipeline) và huấn luyện mô hình trí tuệ nhân tạo bằng thuật toán XGBoost. 
+II. Chi tiết lộ trình công việc đến Vòng Chung kết
+1. Giai đoạn Vòng 1: Khởi động và Xây nền tảng (08/6 → 30/7/2026) 
+Tháng 1-2: Cài đặt toàn bộ môi trường lập trình bao gồm ngôn ngữ Python, thư viện vnstock, công cụ Selenium và hệ cơ sở dữ liệu PostgreSQL. Chạy thử nghiệm thành công quy trình lấy dữ liệu (POC scrape) cho 1 doanh nghiệp. Phối hợp chia sẻ hạ tầng lấy dữ liệu mã nguồn vnstock cùng với thành viên nhóm B để rút ngắn thời gian làm việc từ 1 đến 2 tuần. 
+Tháng 3-4: Viết mã tự động tải toàn bộ Báo cáo tài chính theo quý và năm của khoảng 300 doanh nghiệp tiêu biểu trên sàn chứng khoán HOSE trong suốt chu kỳ 10 năm. Thiết lập một kho lưu trữ dữ liệu (data warehouse) có cấu trúc bảng biểu (schema) minh bạch, rõ ràng. 
+Tháng 5-6: Áp dụng các công thức tài chính để tính toán ra loạt chỉ số kinh điển (M-Score, Z-Score, F-Score) cho toàn bộ kho dữ liệu vừa tải về. Thực hiện phân tích dữ liệu (EDA) nhằm tìm ra sự khác biệt giữa các công ty có hành vi gian lận (fraud) và không gian lận (non-fraud). 
+Tháng 7-8: Dạy cho AI học bài học cơ bản đầu tiên (mô hình baseline) thông qua thuật toán Logistic Regression và XGBoost. Mục tiêu là lấy được điểm đánh giá độ chính xác sơ bộ (chỉ số AUC) để trình bày trong hồ sơ thi Vòng 1. 
+2. Giai đoạn Vòng 2: Mở rộng dữ liệu và Đào tạo AI chuyên sâu (25/8 → 25/10/2026) 
+Tháng 1-2: Nâng cấp quy mô khối lượng dữ liệu lên mức tối đa là 1700 doanh nghiệp trong vòng 10 năm. Dọn dẹp dữ liệu rác (cleanup) và xử lý triệt để các ô thông tin bị trống hoặc lỗi (missing). 
+Tháng 3: Ép mô hình XGBoost học các dữ liệu khó bằng kỹ thuật xử lý dữ liệu mất cân bằng (SMOTE/focal loss). Liên tục xáo trộn dữ liệu để kiểm tra năng lực thật sự của AI (Cross-validation) và nhờ máy tự động tinh chỉnh các thông số để AI đạt mức thông minh nhất (hyperparameter tuning bằng Optuna). 
+Tháng 4: Chạy công cụ SHAP analysis để bắt AI phải khai ra đâu là những đặc trưng quan trọng nhất dẫn đến quyết định của nó. Chạy bài kiểm tra tính công bằng (Fairness check) xem AI có đang bị thiên vị theo quy mô vốn hóa hay ngành nghề không. 
+Tháng 5: Du hành thời gian về quá khứ (Backtest) để kiểm tra xem hệ thống có nhận diện và cắm cờ (flag) được vụ gian lận chấn động của tập đoàn FLC vào Quý 3/2021 hay không. 
+Tháng 6: Sắp xếp lại toàn bộ mã nguồn lập trình thành một khối (module) thật gọn gàng, đi kèm tài liệu chú thích rõ ràng (docstring) để bất kỳ ai cũng có thể tái sử dụng. 
+3. Giai đoạn Vòng 3: Chung kết và Bảo vệ sản phẩm (25/10 → 10/11/2026) 
+Ép mô hình hoạt động ở cường độ cao nhất (Stress test) để kiểm tra sức chịu đựng. 
+Chạy thật hệ thống trên dữ liệu của các doanh nghiệp hoàn toàn xa lạ chưa từng được đưa vào tập huấn luyện, với mục tiêu cao nhất là đảm bảo ứng dụng chạy mượt mà, tuyệt đối không bị sập hay lỗi hệ thống (crash). 
+III. Từ điển "Bình dân học vụ" cho các thuật ngữ của A2
+Setup môi trường (Python, vnstock, Selenium, PostgreSQL): Chuẩn bị bộ đồ nghề. Python là ngôn ngữ lập trình; vnstock là thư viện có sẵn mã lấy dữ liệu chứng khoán; Selenium là công cụ điều khiển chuột/bàn phím tự động cào dữ liệu web; PostgreSQL là chiếc tủ hồ sơ số để cất giữ dữ liệu.
+POC (Proof of Concept): Làm một phiên bản nháp cực nhỏ (ví dụ cào thử 1 công ty) để chứng minh với nhóm là đoạn code của mình thực sự chạy được.
+Scrape / Cào dữ liệu: Thay vì ngồi click chuột copy từng bảng tài chính trên trang web, A2 dùng code để máy tính tự động dọn sạch dữ liệu đem về máy mình chỉ trong nháy mắt.
+Data warehouse có schema rõ: Một nhà kho chứa dữ liệu khổng lồ. "Schema rõ" nghĩa là nhà kho này được chia từng ngăn tủ, dán nhãn phân loại (cột nào là nợ, cột nào là doanh thu) cực kỳ quy củ, ngăn nắp.
+EDA (Exploratory Data Analysis): Vẽ biểu đồ, tính toán trung bình cộng để nhìn ngắm xem dữ liệu của nhóm công ty lừa đảo có biểu hiện gì khác thường so với công ty đàng hoàng không.
+Mô hình Baseline (Logistic Regression & XGBoost): Hệ thống AI nền tảng đầu tiên. Logistic Regression là toán thống kê cơ bản, còn XGBoost là một cỗ máy học AI cực kỳ bá đạo chuyên xử lý dữ liệu dạng bảng biểu Excel. Nó đóng vai trò là "điểm sàn" để các phiên bản sau này nhìn vào mà cố gắng vượt qua.
+AUC: Thang điểm từ 0 đến 1 chấm năng lực phân loại của AI. Điểm 0.5 là đoán bừa như tung đồng xu, điểm càng gần 1 thì càng xuất sắc.
+Cleanup / Xử lý missing: Đi dọn rác dữ liệu. Chỗ nào chữ viết sai font, chỗ nào kế toán để trống không điền số thì A2 phải có phương pháp tự động bù số hoặc xóa đi để AI không bị "tẩu hỏa nhập ma" khi học.
+SMOTE / Focal loss: Chiêu thức đặc trị bệnh "mất cân bằng". Vì công ty lừa đảo quá hiếm so với công ty làm ăn lương thiện, nếu để tự nhiên, AI sẽ lười biếng và cứ nhắm mắt đoán là "lương thiện hết" cho nhanh. Hai chiêu này ép AI phải nhìn chằm chằm và học cực kỳ kỹ nhóm lừa đảo.
+Cross-validation & Hyperparameter tuning (Optuna): Kỹ thuật Cross-validation giống như việc xáo trộn đề thi liên tục để đảm bảo AI học hiểu bài chứ không phải học vẹt. Optuna là cỗ máy tự động xoay các "nút vặn thông số" trong não AI liên tục để dò ra tần số giúp nó thông minh nhất.
+SHAP analysis: Công cụ tra khảo AI. Bình thường AI chỉ nhả kết quả "Công ty A có rủi ro", SHAP sẽ buộc nó phải giải thích: "Tôi báo rủi ro là vì tôi thấy hàng tồn kho của nó tăng vọt bất thường".
+Fairness check: Bài kiểm tra đạo đức, xem AI có đang vô tình trù dập hoặc thiên vị nhóm ngành nghề (như bất động sản) hay nhóm công ty nhỏ nào đó hay không.
+Backtest (Kiểm thử ngược): Xách cỗ máy AI hiện tại lên cỗ máy thời gian quay về quá khứ (ví dụ năm 2021) để xem nếu nó sống ở thời điểm đó thì nó có cảnh báo sớm được vụ án FLC không.
+Docstring: Viết các lời nhắn, giải thích chức năng bằng ngôn ngữ con người chèn trực tiếp vào trong các dòng code để người sau đọc phát hiểu ngay đoạn code này dùng để làm gì.
+Stress test / Crash: Bài kiểm tra giới hạn. Nhồi một lượng dữ liệu mới khổng lồ vào để ép phần mềm hoạt động hết công suất, nhằm phát hiện xem nó có bị lỗi và đột ngột "tắt thở" (crash) giữa chừng không.
+Bạn là A2 — Data Engineer + ML của Nhóm A (đề tài Phát hiện gian lận Báo cáo tài chính).
+Nói đơn giản: bạn là người đi lấy dữ liệu, dọn dẹp dữ liệu, và huấn luyện mô hình AI dự đoán doanh nghiệp nào có dấu hiệu gian lận. Bạn là "xương sống kỹ thuật dữ liệu" của cả nhóm.
+🧭 Hiểu vai trò của bạn trong 1 phút
+Nhóm A có 4 người, mỗi người một mảng:
+Mục tiêu cuối cùng của cả nhóm: xây hệ thống chấm cho mỗi doanh nghiệp một Risk Score (điểm rủi ro) từ 0–100, kèm các Red Flags (dấu hiệu cảnh báo) cụ thể. Phần "điểm số định lượng" này chính là phần bạn (A2) phụ trách chính.
+📅 VÒNG 1 — Sơ loại (08/6 → 30/7/2026)
+Mục tiêu Vòng 1: có dữ liệu sạch + mô hình baseline chạy được để đưa vào hồ sơ đăng ký.
+Tuần 1–2: Dựng môi trường & thử nghiệm đầu tiên
+[ ] Cài đặt môi trường làm việc: Python, vnstock, Selenium, PostgreSQL
+[ ] Làm POC (thử nghiệm nhỏ): scrape thử dữ liệu của 1 doanh nghiệp để chắc chắn cách lấy dữ liệu hoạt động
+Tuần 3–4: Thu thập dữ liệu quy mô vừa
+[ ] Scrape (cào) Báo cáo tài chính theo quý + năm của khoảng 300 doanh nghiệp HOSE tiêu biểu (dữ liệu 10 năm)
+[ ] Xây data warehouse (kho dữ liệu) có schema (cấu trúc bảng) rõ ràng
+Tuần 5–6: Tính chỉ số tài chính & khám phá dữ liệu
+[ ] Tính toàn bộ các chỉ số phát hiện gian lận cổ điển cho dataset: M-Score, Z-Score, F-Score
+[ ] Làm EDA (phân tích khám phá dữ liệu): so sánh nhóm doanh nghiệp gian lận với nhóm bình thường xem khác nhau ở đâu
+Tuần 7–8: Mô hình baseline đầu tiên
+[ ] Train (huấn luyện) mô hình baseline: Logistic Regression + XGBoost
+[ ] Lấy chỉ số AUC sơ bộ để đưa vào hồ sơ Vòng 1
+Mốc quan trọng: Hồ sơ Vòng 1 nộp trước 30/7/2026. Phỏng vấn dự kiến 09/8/2026, công bố kết quả 20/8/2026
+📅 VÒNG 2 — Bán kết (25/8 → 25/10/2026)
+Mục tiêu Vòng 2: nâng cấp mô hình lên quy mô lớn, chính xác và đáng tin hơn, viết code sạch để cả nhóm dùng chung.
+Tuần 1–2: Mở rộng dữ liệu toàn thị trường
+[ ] Mở rộng dữ liệu lên 1.700 doanh nghiệp, 10 năm
+[ ] Cleanup (làm sạch) dữ liệu, xử lý missing data (dữ liệu bị thiếu)
+Tuần 3: Huấn luyện mô hình nâng cao
+[ ] Train XGBoost với kỹ thuật SMOTE / focal loss (xử lý dữ liệu mất cân bằng)
+[ ] Cross-validation (kiểm định chéo) + hyperparameter tuning (tinh chỉnh tham số) bằng Optuna
+Tuần 4: Giải thích & kiểm tra công bằng
+[ ] Phân tích SHAP — tìm ra các yếu tố (features) ảnh hưởng nhất đến dự đoán
+[ ] Fairness check (kiểm tra công bằng): mô hình có thiên vị theo ngành hay quy mô vốn hóa không?
+Tuần 5: Kiểm chứng thực tế
+[ ] Backtest: thử xem mô hình có cảnh báo được vụ FLC ở Q3/2021 không (kiểm tra trên sự kiện đã biết)
+Tuần 6: Viết code chuẩn
+[ ] Viết module Python sạch, có docstring (chú thích mô tả hàm), dễ tái sử dụng cho cả nhóm
+Mốc quan trọng: Kick-off 25/8. Nộp sản phẩm + báo cáo trước 10/10. Thuyết trình 25/10/2026. Chọn 6 đội vào chung kết.
+📅 VÒNG 3 — Chung kết (25/10 → 10/11/2026)
+Mục tiêu Vòng 3: đảm bảo mô hình chạy ổn định khi demo thật, không gặp sự cố.
+[ ] Stress test mô hình — chạy thật trên doanh nghiệp mới hoàn toàn chưa từng thấy, đảm bảo không bị crash (sập)
+Mốc quan trọng: Chung kết 10/11/2026 — Demo + pitch tại hội trường (10 phút trình bày + 8 phút hỏi đáp).
+📖 Từ điển thuật ngữ chuyên ngành
+Dưới đây là giải thích dễ hiểu cho mọi thuật ngữ xuất hiện trong công việc của bạn. Bấm vào từng mục để xem chi tiết.
+🛠️ Công cụ & môi trường
+Python
+Ngôn ngữ lập trình phổ biến nhất cho khoa học dữ liệu và AI. Đây là ngôn ngữ chính bạn sẽ dùng.
+vnstock
+Một thư viện Python miễn phí của Việt Nam, cho phép tải dữ liệu chứng khoán và báo cáo tài chính của doanh nghiệp niêm yết Việt Nam chỉ bằng vài dòng lệnh.
+Selenium
+Công cụ "điều khiển trình duyệt tự động". Dùng khi cần lấy dữ liệu từ website không có sẵn API — Selenium giả lập việc một người mở web, bấm nút, copy dữ liệu một cách tự động.
+PostgreSQL
+Một hệ quản trị cơ sở dữ liệu (database) mạnh và miễn phí. Là nơi bạn lưu trữ toàn bộ dữ liệu đã thu thập một cách có tổ chức để truy vấn lại dễ dàng.
+Optuna
+Thư viện Python giúp tự động đi tìm bộ tham số tốt nhất cho mô hình (thay vì phải thử thủ công từng giá trị).
+🗄️ Dữ liệu
+Scrape / cào dữ liệu
+Hành động dùng chương trình tự động để thu thập dữ liệu từ website một cách hàng loạt, thay vì copy-paste thủ công.
+POC (Proof of Concept)
+"Bằng chứng khả thi" — một thử nghiệm nhỏ để chứng minh ý tưởng/cách làm là khả thi trước khi làm quy mô lớn. Ví dụ: scrape thử 1 doanh nghiệp trước khi scrape 300.
+Data warehouse (kho dữ liệu)
+Nơi tập trung lưu trữ dữ liệu đã được sắp xếp gọn gàng từ nhiều nguồn, phục vụ cho việc phân tích.
+Schema (cấu trúc bảng)
+"Bản thiết kế" của cơ sở dữ liệu: quy định có những bảng nào, mỗi bảng có cột gì, kiểu dữ liệu ra sao.
+Dataset
+Tập dữ liệu — toàn bộ dữ liệu bạn dùng để huấn luyện và kiểm tra mô hình.
+Cleanup / Missing data
+Cleanup = làm sạch dữ liệu (sửa lỗi, bỏ trùng lặp, chuẩn hóa). Missing data = các ô dữ liệu bị thiếu/trống cần được xử lý (điền giá trị hoặc loại bỏ).
+EDA (Exploratory Data Analysis)
+"Phân tích khám phá dữ liệu" — bước nhìn ngắm, vẽ biểu đồ, thống kê dữ liệu để hiểu nó trông như thế nào trước khi xây mô hình.
+📊 Chỉ số tài chính phát hiện gian lận
+Beneish M-Score
+Một công thức gồm 8 chỉ số tài chính, cho ra một điểm số. Nếu điểm vượt ngưỡng → doanh nghiệp có khả năng đã thao túng lợi nhuận (xào nấu số liệu).
+Altman Z-Score
+Công thức đánh giá nguy cơ phá sản của doanh nghiệp. Z-Score càng thấp, nguy cơ phá sản càng cao.
+Dechow F-Score / Piotroski F-Score
+Các điểm số đánh giá khác: Dechow F-Score ước lượng khả năng gian lận báo cáo; Piotroski F-Score đánh giá sức khỏe tài chính tổng thể của doanh nghiệp.
+🤖 Mô hình & Machine Learning
+Machine Learning (Học máy / ML)
+Nhánh của AI, trong đó máy tính tự học các quy luật từ dữ liệu thay vì được lập trình cứng từng quy tắc. Ở đây: học từ các vụ gian lận trong quá khứ để dự đoán vụ mới.
+Baseline (mô hình nền)
+Mô hình đơn giản làm "mốc so sánh". Mọi mô hình phức tạp hơn sau này phải tốt hơn baseline thì mới đáng dùng.
+Logistic Regression (Hồi quy Logistic)
+Một mô hình ML cơ bản dùng để phân loại có/không (ví dụ: gian lận / không gian lận). Đơn giản, dễ giải thích, thường dùng làm baseline.
+XGBoost / LightGBM
+Các thuật toán ML rất mạnh dựa trên "cây quyết định" (decision tree), nổi tiếng cho kết quả chính xác với dữ liệu dạng bảng. Đây là mô hình chủ lực của bạn.
+Features (đặc trưng)
+Các "biến đầu vào" mà mô hình dùng để dự đoán — ví dụ: tỷ lệ nợ, tốc độ tăng doanh thu, các chỉ số M-Score... Mỗi đặc trưng là một manh mối.
+Imbalanced data + SMOTE + Focal loss
+Dữ liệu mất cân bằng: số vụ gian lận rất ít so với doanh nghiệp bình thường (vài chục vs hàng nghìn), khiến mô hình "lười" học. SMOTE tạo thêm mẫu gian lận giả để cân bằng; Focal loss là cách phạt mô hình nặng hơn khi bỏ sót ca hiếm.
+Cross-validation (Kiểm định chéo)
+Kỹ thuật chia dữ liệu thành nhiều phần, luân phiên train/test để đánh giá mô hình khách quan, tránh "học vẹt".
+Hyperparameter tuning (Tinh chỉnh siêu tham số)
+Quá trình điều chỉnh các "núm vặn" cài đặt của mô hình (độ sâu cây, tốc độ học...) để đạt kết quả tốt nhất.
+AUC
+Một con số từ 0.5 đến 1.0 đo độ tốt của mô hình phân loại. Càng gần 1.0 càng giỏi phân biệt gian lận/không gian lận; 0.5 nghĩa là đoán mò.
+SHAP
+Công cụ giải thích mô hình: cho biết mỗi đặc trưng đã đẩy dự đoán lên/xuống bao nhiêu. Giúp trả lời "vì sao mô hình cho doanh nghiệp này điểm rủi ro cao?".
+Fairness check (Kiểm tra công bằng)
+Kiểm tra xem mô hình có thiên vị không — ví dụ luôn nghi ngờ doanh nghiệp nhỏ hoặc một ngành nào đó, dẫn đến đánh giá sai lệch.
+Backtest
+Thử mô hình trên dữ liệu quá khứ đã biết kết quả để xem nó có dự đoán đúng không. Ví dụ: liệu mô hình có cảnh báo được vụ FLC từ trước khi vụ việc nổ ra.
+Stress test
+"Thử sức chịu đựng" — chạy mô hình trong điều kiện khó/khác lạ (dữ liệu mới hoàn toàn) để chắc chắn nó không sập khi demo thật.
+Module Python + Docstring
+Module = một file/khối code được tổ chức gọn gàng để tái sử dụng. Docstring = đoạn chú thích mô tả hàm làm gì, giúp đồng đội đọc hiểu nhanh.
+🏦 Thuật ngữ tài chính & thị trường
+BCTC (Báo cáo tài chính)
+Tài liệu doanh nghiệp công bố định kỳ về tình hình tài chính (doanh thu, lợi nhuận, tài sản, nợ...). Đây là nguồn dữ liệu chính của dự án.
+HOSE / HNX / UPCOM
+Ba sàn giao dịch chứng khoán ở Việt Nam: HOSE (TP.HCM), HNX (Hà Nội), UPCOM (sàn cho công ty đại chúng chưa niêm yết).
+Doanh nghiệp niêm yết
+Doanh nghiệp có cổ phiếu được mua bán công khai trên sàn chứng khoán, bắt buộc phải công bố báo cáo tài chính.
+Vốn hóa (Market cap)
+Tổng giá trị thị trường của một doanh nghiệp = giá cổ phiếu × số cổ phiếu. Dùng để phân loại doanh nghiệp lớn/nhỏ.
+Vụ FLC (Q3/2021)
+Một vụ thao túng/gian lận tài chính nổi tiếng ở Việt Nam, được dùng làm "ca kiểm chứng" — nếu mô hình cảnh báo được vụ này từ trước thì rất thuyết phục.
+Risk Score & Red Flags
+Risk Score = điểm rủi ro 0–100 cho mỗi doanh nghiệp. Red Flags = các dấu hiệu cảnh báo cụ thể (ví dụ: doanh thu tăng bất thường, dòng tiền âm kéo dài).
+
+Tóm tắt 1 câu: Việc của bạn (A2) là biến dữ liệu thô từ internet thành một mô hình AI dự đoán gian lận chạy được, chính xác và ổn định — qua 3 bước lớn: (1) Lấy & dọn dữ liệu → (2) Train & tinh chỉnh mô hình → (3) Kiểm chứng để chắc chắn nó hoạt động.

@@ -1,0 +1,200 @@
+
+
+=== SHEET: 1.Huong dan ===
+BỘ TỪ ĐIỂN DỮ LIỆU — Đề tài Nhóm A,Unnamed: 1
+AI-Quantum Challenge 2026 — Phát hiện gian lận BCTC doanh nghiệp Bất động sản VN,
+,
+Sheet,Nội dung
+2. Truong BCTC,"Danh sách các trường thô (raw fields) cần trích từ Báo cáo tài chính: Bảng cân đối kế toán, Kết quả kinh doanh, Lưu chuyển tiền tệ."
+3. Dac trung,"~32 đặc trưng (features) tính từ trường thô. Gồm Beneish M-Score (8), Altman Z-Score (5+1), và đặc trưng riêng cho BĐS (18). Đây là input cho mô hình ML."
+4. DN BDS,"Danh sách 30 doanh nghiệp Bất động sản niêm yết VN làm điểm khởi đầu. Phân thành 3 nhóm: A (đã có sai phạm công khai), B (DN lớn ổn định), C (cần xác minh thêm)."
+5. Schema nhan,"Quy tắc gắn nhãn 0/1/2 cho mỗi quan sát (DN, năm). Đây là biến mục tiêu (target) của mô hình."
+,
+Quy ước màu trong file:,
+Vàng nhạt,Đặc trưng QUAN TRỌNG NHẤT (ưu tiên train trước)
+Đỏ nhạt,Cảnh báo: chỗ DN BĐS thường giấu thông tin
+Xanh nhạt,Đặc trưng riêng của ngành BĐS
+Workflow đề xuất:,
+Bước 1,"A1 (Finance Lead) đọc kỹ Sheet 2 + Sheet 3, hiểu ý nghĩa từng trường"
+Bước 2,A2 (Data Engineer) chạy notebook feature_engineering.ipynb với danh sách Sheet 4
+Bước 3,"A1 gắn nhãn từng (DN, năm) theo Sheet 5, lưu file labels.csv"
+Bước 4,"A2 merge features + labels, train mô hình XGBoost"
+Bước 5,A3 bổ sung features từ NLP (PhoBERT) trên thuyết minh BCTC
+,
+Liên hệ team,Ghi tên các thành viên ở đây để dễ chia sẻ
+A1 (Finance Lead),
+A2 (Data Engineer),
+A3 (NLP + Graph),
+A4 (Full-stack),
+
+
+=== SHEET: 2.Truong BCTC ===
+DANH SÁCH TRƯỜNG THÔ TRÍCH TỪ BCTC,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5
+,,,,,
+#,Báo cáo,Mã số TT 200,Tên trường,Tên gợi ý trong vnstock,Ghi chú đặc thù BĐS
+1,Bảng CĐKT,110,Tiền và tương đương tiền,Tiền và các khoản tương đương tiền,
+2,Bảng CĐKT,120,Đầu tư tài chính ngắn hạn,Đầu tư tài chính ngắn hạn,DN BĐS hay đầu tư lòng vòng để giấu dòng tiền
+3,Bảng CĐKT,131,Phải thu ngắn hạn khách hàng,Phải thu ngắn hạn của khách hàng,So với DT để đo chất lượng bán hàng
+4,Bảng CĐKT,135,Phải thu ngắn hạn khác,Phải thu ngắn hạn khác,CỜ ĐỎ: chỗ giấu khoản cho bên liên quan vay
+5,Bảng CĐKT,141,Hàng tồn kho,Hàng tồn kho ròng,"TRỌNG YẾU: BĐS dở dang/thành phẩm, ~40-70% TS"
+6,Bảng CĐKT,211,Phải thu dài hạn của khách hàng,Phải thu dài hạn của khách hàng,Bán hàng trả góp dài hạn
+7,Bảng CĐKT,215,Phải thu dài hạn khác,Phải thu dài hạn khác,CỜ ĐỎ: ẩn nấp khoản cho vay bên LQ dài hạn
+8,Bảng CĐKT,220,Tài sản cố định,Tài sản cố định,
+9,Bảng CĐKT,230,Bất động sản đầu tư,Bất động sản đầu tư,Đặc thù BĐS: tách biệt với hàng tồn kho
+10,Bảng CĐKT,240,Tài sản dở dang dài hạn,Tài sản dở dang dài hạn,Đặc thù BĐS: dự án đang triển khai
+11,Bảng CĐKT,250,Đầu tư tài chính dài hạn,Đầu tư dài hạn,Vào công ty liên kết/con — chỗ giấu lỗ
+12,Bảng CĐKT,260,Tài sản dài hạn khác,Tài sản dài hạn khác,
+13,Bảng CĐKT,270,TỔNG TÀI SẢN,TỔNG TÀI SẢN,Mẫu số chung của hầu hết tỉ số
+14,Bảng CĐKT,311,Phải trả người bán ngắn hạn,Phải trả người bán ngắn hạn,
+15,Bảng CĐKT,312,Người mua trả tiền trước ngắn hạn,Người mua trả tiền trước ngắn hạn,Đặc thù BĐS: khách đặt cọc mua nhà
+16,Bảng CĐKT,313,Thuế và các khoản phải nộp NN,Thuế và các khoản phải nộp NN,
+17,Bảng CĐKT,314,Phải trả người lao động,Phải trả người lao động,
+18,Bảng CĐKT,318,Phải trả ngắn hạn khác,Phải trả ngắn hạn khác,Có thể ẩn nợ bên liên quan
+19,Bảng CĐKT,320,Vay và nợ thuê tài chính NH,Vay và nợ thuê tài chính ngắn hạn,Đo rủi ro thanh khoản
+20,Bảng CĐKT,333,Doanh thu chưa thực hiện NH,Doanh thu chưa thực hiện ngắn hạn,Đặc thù BĐS: kho DT tương lai
+21,Bảng CĐKT,337,Người mua trả tiền trước DH,Người mua trả tiền trước dài hạn,Đặc thù BĐS
+22,Bảng CĐKT,338,Vay và nợ thuê tài chính DH,Vay và nợ thuê tài chính dài hạn,TRỌNG YẾU: gồm trái phiếu (Tân Hoàng Minh)
+23,Bảng CĐKT,300,Nợ phải trả,Nợ phải trả,Tổng nợ
+24,Bảng CĐKT,400,Vốn chủ sở hữu,Vốn chủ sở hữu,
+25,Bảng CĐKT,411,Vốn cổ phần,Vốn cổ phần,
+26,Bảng CĐKT,421,LNST chưa phân phối,LNST chưa phân phối,Dùng cho Altman Z-Score
+27,Bảng CĐKT,440,TỔNG NGUỒN VỐN,TỔNG NGUỒN VỐN,
+28,KQ KD,01,Doanh thu bán hàng & CCDV,Doanh thu bán hàng & cung cấp DV,
+29,KQ KD,02,Các khoản giảm trừ DT,Các khoản giảm trừ doanh thu,
+30,KQ KD,10,Doanh thu thuần,Doanh thu thuần,Mẫu số nhiều tỉ số
+31,KQ KD,11,Giá vốn hàng bán,Giá vốn hàng bán,Tính biên LN gộp
+32,KQ KD,20,Lợi nhuận gộp,Lợi nhuận gộp,
+33,KQ KD,21,Doanh thu hoạt động tài chính,Doanh thu tài chính,
+34,KQ KD,22,Chi phí tài chính,Chi phí tài chính,Bao gồm lãi vay
+35,KQ KD,23,Trong đó: Chi phí lãi vay,Chi phí lãi vay,Đo gánh nặng nợ
+36,KQ KD,25,Chi phí bán hàng,Chi phí bán hàng,
+37,KQ KD,26,Chi phí quản lý doanh nghiệp,Chi phí quản lý doanh nghiệp,
+38,KQ KD,30,Lợi nhuận thuần từ HĐKD,Lợi nhuận thuần từ HĐKD,
+39,KQ KD,31,Thu nhập khác,Thu nhập khác,Cảnh báo: thu nhập đột xuất làm đẹp BCTC
+40,KQ KD,32,Chi phí khác,Chi phí khác,
+41,KQ KD,50,LNST của cổ đông cty mẹ,Lợi nhuận sau thuế,
+42,LCTT,20,LCTT thuần từ HĐKD (OCF),Lưu chuyển tiền thuần từ HĐKD,QUAN TRỌNG NHẤT: so với LN để phát hiện 'lãi giấy'
+43,LCTT,27,Tiền chi mua sắm xây dựng TSCĐ,Tiền chi mua sắm xây dựng TSCĐ,Đo mức đầu tư thực
+44,LCTT,31,Tiền thu từ phát hành cổ phiếu,Tiền thu từ phát hành CP,
+45,LCTT,33,Tiền thu từ đi vay,Tiền thu từ đi vay,Đo mức độ phụ thuộc vay nợ
+46,LCTT,34,Tiền chi trả nợ gốc vay,Tiền chi trả nợ gốc vay,So với tiền thu vay = đảo nợ?
+47,LCTT,14,Lãi vay đã trả,Lãi vay đã trả,So với CP lãi vay trên BCKQ
+48,Thuyết minh,VI.4,Giao dịch với bên liên quan,(text — cần PhoBERT),Trọng yếu nhất: ẩn gian lận
+49,Thuyết minh,V.5,Chi tiết hàng tồn kho,(text — cần PhoBERT),Tách BĐS dở dang vs thành phẩm
+50,Thuyết minh,V.16,Chi tiết vay và nợ,(text — cần PhoBERT),"Phân loại kỳ hạn, lãi suất, vay NH/TP"
+51,Thuyết minh,V.17,Chi phí đi vay được vốn hóa,(text — cần PhoBERT),DN BĐS giấu lãi vay vào tồn kho
+52,Thuyết minh,VIII,Tài sản đảm bảo cho khoản vay,(text — cần PhoBERT),Tài sản nào đang thế chấp
+53,Thuyết minh,IX,Cam kết và sự kiện sau ngày KT,(text — cần PhoBERT),Cảnh báo sớm rủi ro
+54,BC kiểm toán,—,Ý kiến kiểm toán,(text — cần PhoBERT),Trọng yếu: 'ý kiến ngoại trừ' = cờ vàng
+55,BC kiểm toán,—,Vấn đề kiểm toán then chốt (KAM),(text — cần PhoBERT),Trọng yếu: vấn đề trọng yếu KTV gặp
+
+
+=== SHEET: 3.Dac trung ===
+DANH SÁCH ~32 ĐẶC TRƯNG ĐƯA VÀO MÔ HÌNH ML,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5
+,,,,,
+#,Nhóm,Tên đặc trưng,Công thức,Ngưỡng cảnh báo,Ý nghĩa
+1,Beneish,DSRI,(Phải thu/DT) năm t / năm t-1,> 1.465,Days Sales in Receivables Index — phát hiện 'doanh thu ảo'
+2,Beneish,GMI,(GM năm t-1) / (GM năm t),> 1.193,Gross Margin Index — biên LN gộp giảm → động lực manipulate
+3,Beneish,AQI,(TS phi cốt lõi/TA) năm t / năm t-1,> 1.254,Asset Quality Index — tăng TS 'mơ hồ'
+4,Beneish,SGI,DT năm t / DT năm t-1,> 1.607,Sales Growth Index — tăng trưởng DT bất thường
+5,Beneish,DEPI,(Tỷ lệ khấu hao t-1) / (t),> 1.077,Depreciation Index — giảm khấu hao để tăng LN
+6,Beneish,SGAI,(SG&A/DT) năm t / năm t-1,> 1.041,SG&A Index — chi phí BH+QL/DT tăng
+7,Beneish,LVGI,(Đòn bẩy năm t) / (t-1),> 1.111,Leverage Index — đòn bẩy tăng
+8,Beneish,TATA,(NI - OCF) / TA,> 0.031,Total Accruals to TA — dồn tích cao → LN không có tiền mặt
+9,Beneish,M_Score,Công thức tổng hợp 8 yếu tố trên,> -1.78,Composite — phát hiện thao túng LN
+10,Altman,Z_X1,Vốn lưu động / TA,—,WC/TA — khả năng thanh khoản
+11,Altman,Z_X2,LN giữ lại / TA,—,RE/TA — tích lũy của DN
+12,Altman,Z_X3,EBIT / TA,—,Sinh lời TS
+13,Altman,Z_X4,Vốn CSH / Tổng nợ,—,Equity/Liab — đệm vốn
+14,Altman,Z_X5,DT / TA,—,Vòng quay TS
+15,Altman,Z_Score,0.717·X1 + 0.847·X2 + 3.107·X3 + 0.420·X4 + 0.998·X5,< 1.23 nguy hiểm; 1.23-2.9 xám; ≥ 2.9 an toàn,Dự báo phá sản DN tư nhân
+16,BĐS — Tồn kho,Inventory_Ratio,Hàng tồn kho / TA,> 70% bất thường,Tỷ trọng tồn kho
+17,BĐS — Tồn kho,Inventory_Growth,(Tồn t - t-1) / t-1,> 50% mà DT không tăng = cờ đỏ,Tăng tồn kho mà không bán được hàng
+18,BĐS — Tồn kho,Inventory_to_Revenue,Tồn kho / DT,> 5 (kho 5 năm DT),Đo mức ứ đọng
+19,BĐS — Tồn kho,Days_Inventory,Tồn kho / Giá vốn × 365,> 1000 ngày suspicious,Số ngày tồn kho
+20,BĐS — Đặt cọc,CustAdvance_Ratio,Người mua trả trước / Tổng nợ,—,Kho doanh thu tương lai
+21,BĐS — Đặt cọc,CustAdvance_Growth,(CA t - t-1) / t-1,Giảm đột ngột = dự án không bán được,Động lực bán hàng
+22,BĐS — Đặt cọc,CustAdvance_to_Inventory,Người mua trả trước / Tồn kho,—,% tồn kho đã có khách đặt cọc
+23,BĐS — Nợ,Debt_to_Equity,(Vay NH + DH) / Vốn CSH,> 3 ở DN BĐS = đáng lo,Đòn bẩy tài chính
+24,BĐS — Nợ,ShortTerm_Debt_Ratio,Vay NH / Tổng vay,> 60% = rủi ro đảo nợ,Cấu trúc kỳ hạn nợ
+25,BĐS — Nợ,Bond_Ratio,Trái phiếu / Tổng nợ,Cờ đỏ sau Tân Hoàng Minh,Tỷ trọng trái phiếu
+26,BĐS — Nợ,Interest_Coverage,EBIT / Lãi vay,< 1.5 = đáng lo,Khả năng trả lãi
+27,BĐS — Nợ,Capitalized_Interest_Ratio,Lãi vay vốn hóa / Lãi vay tổng,> 50% bất thường,Lãi vay 'giấu' vào tồn kho
+28,BĐS — Chất lượng LN,OCF_to_NetIncome,OCF / LN sau thuế,< 0.5 trong 2 năm liên tiếp = cờ đỏ,QUAN TRỌNG NHẤT: phát hiện 'lãi giấy'
+29,BĐS — Chất lượng LN,Cumulative_OCF_3y,Tổng OCF 3 năm gần nhất,Âm = nguy hiểm,Dòng tiền dài hạn
+30,BĐS — Chất lượng LN,OtherIncome_Ratio,Thu nhập khác / LN trước thuế,> 30% = LN không bền,LN từ nguồn bất thường
+31,BĐS — Chất lượng LN,Rev_vs_Receivable_Gap,Tăng DT - Tăng phải thu,Âm (PT tăng nhanh hơn DT) = đáng ngờ,Bán hàng có thu tiền không?
+32,Sinh lời,ROA,LNST / TA,—,Sinh lời TS
+33,Sinh lời,ROE,LNST / Vốn CSH,—,Sinh lời vốn CSH
+
+
+=== SHEET: 4.DN BDS ===
+DANH SÁCH 30 DOANH NGHIỆP BẤT ĐỘNG SẢN VN — ĐIỂM KHỞI ĐẦU,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5
+LƯU Ý: Việc gắn nhãn chính thức trong dataset phải do A1 (Finance Lead) xác minh lại từ nguồn gốc và ghi rõ căn cứ. ,,,,,
+,,,,,
+#,Mã CK,Tên DN,Sàn,Nhóm,Căn cứ / Ghi chú
+1,FLC,CTCP Tập đoàn FLC,HOSE (đã hủy NY),A,"Trịnh Văn Quyết — thao túng giá CK, bản án 2024. Hủy niêm yết 2023. Dữ liệu lịch sử trước 2022 vẫn dùng được"
+2,ROS,CTCP XD FLC Faros,HOSE (đã hủy NY),A,"Vụ FLC — vốn ảo, thao túng. Hủy NY 2022. Dữ liệu lịch sử rất giá trị cho train"
+3,HAI,CTCP Nông dược H.A.I,HOSE (đã hủy NY),A,Cùng nhóm FLC. Hủy NY
+4,AMD,CTCP Đầu tư AMD Group,HOSE,A,Cùng nhóm FLC. Bị nghi liên quan thao túng
+5,KLF,CTCP Liên doanh Đầu tư Quốc tế KLF,HNX (đã hủy NY),A,Cùng nhóm FLC
+6,TGG,CTCP Louis Capital (cũ là Trường Giang),HOSE (đã hủy NY),A,"Đỗ Thành Nhân — thao túng giá CK 2021-2022, bản án 2023. Hủy NY"
+7,HU1,CTCP Đầu tư và Xây dựng HUD1,HOSE,A,UBCKNN xử phạt 9/2025 — BCTC tự lập sai lệch LN sau thuế năm 2024 (3.1 tỷ → 4.5 tỷ sau kiểm toán)
+8,HQC,CTCP TVTM DV Địa ốc Hoàng Quân,HOSE,A,"Nhiều lần bị HOSE/UBCKNN nhắc nhở chậm CBTT, ý kiến kiểm toán ngoại trừ nhiều năm"
+9,ITA,CTCP Đầu tư và Công nghiệp Tân Tạo,HOSE,A,"Ý kiến kiểm toán có vấn đề trọng yếu, giao dịch bên liên quan lớn"
+10,NVT,CTCP Bất động sản Du lịch Ninh Vân Bay,HOSE,A,Lịch sử bị kiểm toán có ý kiến ngoại trừ; thay đổi quản trị nhiều lần
+11,VHM,CTCP Vinhomes,HOSE (VN30),B,"Vốn hóa lớn nhất ngành BĐS, kiểm toán Big4, không có sai phạm công khai"
+12,VIC,Tập đoàn Vingroup,HOSE (VN30),B,"Công ty mẹ VHM/VRE, vốn hóa hàng đầu thị trường"
+13,VRE,CTCP Vincom Retail,HOSE,B,"Thuộc Vingroup, kiểm toán Big4"
+14,NVL,CTCP Tập đoàn Đầu tư Địa ốc No Va (Novaland),HOSE,B,DN BĐS lớn — đã có khủng hoảng thanh khoản 2022-2023 nhưng không có cáo buộc gian lận BCTC. Case study tốt về stress test
+15,KDH,CTCP Đầu tư và Kinh doanh Nhà Khang Điền,HOSE,B,"DN BĐS lớn TPHCM, kiểm toán Big4"
+16,DXG,CTCP Tập đoàn Đất Xanh,HOSE,B,DN BĐS lớn
+17,NLG,CTCP Đầu tư Nam Long,HOSE,B,"DN BĐS uy tín, kiểm toán Big4"
+18,DIG,Tổng CTCP Đầu tư Phát triển Xây dựng (DIC Corp),HOSE,B,DN BĐS lớn miền Đông Nam Bộ
+19,HDG,CTCP Tập đoàn Hà Đô,HOSE,B,DN BĐS + năng lượng
+20,KBC,Tổng CTCP Phát triển Đô thị Kinh Bắc,HOSE,B,BĐS khu công nghiệp lớn
+21,SZC,CTCP Sonadezi Châu Đức,HOSE,B,BĐS khu công nghiệp
+22,IDC,Tổng CTCP IDICO,HNX,B,BĐS khu công nghiệp
+23,PDR,CTCP Phát triển BĐS Phát Đạt,HOSE,B,"DN BĐS lớn, đã có biến động giá CK mạnh 2022"
+24,CEO,CTCP Tập đoàn CEO,HNX,B,DN BĐS niêm yết HNX
+25,SJS,CTCP Đầu tư Phát triển Đô thị và KCN Sông Đà,HOSE,C,Cần xác minh thêm — DN BĐS mid-cap
+26,HDC,CTCP Phát triển Nhà Bà Rịa-Vũng Tàu (Hodeco),HOSE,C,Cần xác minh thêm
+27,SCR,CTCP Địa ốc Sài Gòn Thương Tín (Sacomreal),HOSE,C,Cần xác minh thêm
+28,AGG,CTCP Đầu tư và Phát triển BĐS An Gia,HOSE,C,Cần xác minh thêm
+29,VPI,CTCP Đầu tư Văn Phú - Invest,HOSE,C,Cần xác minh thêm
+30,HAR,CTCP Đầu tư TM BĐS An Dương Thảo Điền,HOSE,C,Cần xác minh — lịch sử có vấn đề kiểm toán
+,,,,,
+,,,,,
+,Chú giải nhóm:,,,,
+,Nhóm A,"Đã có sai phạm/biến cố công khai (UBCKNN xử phạt, bản án, kiểm toán ngoại trừ công bố)",,,
+,Nhóm B,"DN lớn, kiểm toán Big4, không có sai phạm công khai (label = 0 baseline)",,,
+,Nhóm C,Mid-cap — cần team xác minh thêm trước khi gắn nhãn,,,
+
+
+=== SHEET: 5.Schema nhan ===
+SCHEMA GẮN NHÃN (LABELING) CHO DATASET,Unnamed: 1,Unnamed: 2,Unnamed: 3
+"Mỗi dòng dataset = 1 quan sát (ticker, year). A1 - Finance Lead phụ trách gắn nhãn theo bảng dưới. Nhãn cuối cùng phải có nguồn dẫn chứng (link UBCKNN/HOSE/bản án/báo kiểm toán).",,,
+,,,
+Nhãn,Tên,Tiêu chí,Ví dụ
+0,Bình thường,"Tất cả các điều kiện sau đều thỏa mãn:
+• Ý kiến kiểm toán: 'chấp nhận toàn phần' (unqualified)
+• Không bị UBCKNN/HOSE/HNX xử phạt CBTT trong năm đó
+• Không có sự kiện tiêu cực trọng yếu trong 2 năm sau đó (phá sản, hồi tố BCTC, lãnh đạo bị bắt)","VHM 2022, KDH 2023, NLG 2024"
+1,Cờ vàng,"Có ÍT NHẤT 1 trong các điều kiện sau:
+• Ý kiến kiểm toán: ngoại trừ (qualified) hoặc nhấn mạnh (emphasis of matter)
+• Bị HOSE/HNX nhắc nhở công bố thông tin (chưa đến mức phạt tiền)
+• Phải sửa đổi BCTC (restate) ở mức không trọng yếu
+• Audit khác ý kiến với BCTC tự lập","HU1 2024 (LN tự lập 3.1B → kiểm toán 4.5B), một số năm của ITA, HQC"
+2,Cờ đỏ,"Có ÍT NHẤT 1 trong các điều kiện sau:
+• UBCKNN xử phạt vi phạm CBTT/BCTC trong năm đó
+• Phải hồi tố (restate) BCTC ở mức trọng yếu
+• DN/lãnh đạo bị khởi tố hình sự liên quan BCTC/thao túng
+• Bị hủy niêm yết bắt buộc vì lý do tài chính
+• Phá sản, mất khả năng thanh toán","FLC 2020-2021 (trước khi bị bắt), ROS 2019-2021, TGG 2020-2021"
+,,,
+,,,
+Template file labels.csv:,,,
+ticker,year,label,source
+VHM,2023,0,Kiểm toán Deloitte — chấp nhận toàn phần
+HU1,2024,1,"UBCKNN QĐ 09/2025 — phạt 92.5M, LN sai lệch"
+FLC,2021,2,Bản án Trịnh Văn Quyết 2024 — thao túng giá CK
