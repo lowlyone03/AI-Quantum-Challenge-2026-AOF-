@@ -1,4 +1,3 @@
-
 # # Feature Engineering cho phát hiện gian lận BCTC — DN Bất động sản VN
 #
 # **Đề tài**: AI-Quantum Challenge 2026 — Nhóm A
@@ -9,8 +8,13 @@
 # **Đầu ra**: DataFrame với mỗi dòng = 1 (DN, năm), mỗi cột = 1 đặc trưng
 #
 # ## Setup môi trường
-# pip install vnstock pandas numpy
-# ```
+# pip install vnstock pandas numpy pymongo
+#
+# ## Cách chạy
+# python MaNguon/feature_engineering.py                    # Mặc định: source=VCI, 8 năm
+# python MaNguon/feature_engineering.py --source TCBS      # Dùng TCBS (nhiều dữ liệu lịch sử hơn)
+# python MaNguon/feature_engineering.py --years 10         # Lấy 10 năm/DN
+# python MaNguon/feature_engineering.py --source TCBS --years 10  # Kết hợp
 
 
 import pandas as pd
@@ -18,18 +22,36 @@ import numpy as np
 from vnstock import Vnstock
 from typing import Optional
 import warnings
-from pymongo import MongoClient
+import argparse
+import os
+import sys
 
 warnings.filterwarnings("ignore")
 
-# Setup MongoDB Connection
-client = MongoClient("mongodb://localhost:27017/")
-db = client["AI_AOF"]
-# Xóa collection test nếu có
-if "test" in db.list_collection_names():
-    db.test.drop()
-raw_financials_col = db["raw_financials"]
-calculated_features_col = db["calculated_features"]
+# --- Đường dẫn gốc dự án (tự detect từ vị trí script) ---
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TICKERS_CSV = os.path.join(PROJECT_ROOT, "DuLieu", "tickers_bds.csv")
+OUTPUT_CSV = os.path.join(PROJECT_ROOT, "calculated_features_full.csv")
+
+# --- Setup MongoDB Connection (có fallback nếu MongoDB không chạy) ---
+MONGO_AVAILABLE = False
+raw_financials_col = None
+calculated_features_col = None
+
+try:
+    from pymongo import MongoClient
+    client = MongoClient("mongodb://localhost:27017/", serverSelectionTimeoutMS=3000)
+    client.server_info()  # Trigger connection check
+    db = client["AI_AOF"]
+    # Xóa collection test nếu có
+    if "test" in db.list_collection_names():
+        db.test.drop()
+    raw_financials_col = db["raw_financials"]
+    calculated_features_col = db["calculated_features"]
+    MONGO_AVAILABLE = True
+except Exception:
+    # MongoDB không chạy → fallback sang chế độ CSV-only
+    MONGO_AVAILABLE = False
 
 pd.set_option("display.max_columns", 50)
 pd.set_option("display.width", 200)
@@ -67,30 +89,26 @@ def fetch_financials(ticker: str, period: str = "year", source: str = "VCI") -> 
         
     res = {"balance_sheet": process_df(bs), "income_statement": process_df(is_), "cash_flow": process_df(cf)}
     
-    # Save raw data to MongoDB
-    raw_data = {"ticker": ticker, "period": period}
-    has_data = False
-    for k, v in res.items():
-        if isinstance(v, pd.DataFrame) and not v.empty:
-            raw_data[k] = v.to_dict(orient="records")
-            has_data = True
-        else:
-            raw_data[k] = None
-            
-    if has_data:
-        raw_financials_col.update_one({"ticker": ticker, "period": period}, {"$set": raw_data}, upsert=True)
+    # Save raw data to MongoDB (nếu có kết nối)
+    if MONGO_AVAILABLE and raw_financials_col is not None:
+        raw_data = {"ticker": ticker, "period": period}
+        has_data = False
+        for k, v in res.items():
+            if isinstance(v, pd.DataFrame) and not v.empty:
+                raw_data[k] = v.to_dict(orient="records")
+                has_data = True
+            else:
+                raw_data[k] = None
+                
+        if has_data:
+            raw_financials_col.update_one({"ticker": ticker, "period": period}, {"$set": raw_data}, upsert=True)
         
     return res
 
 
 
 # ### Test với 1 DN — chạy ô bên dưới để xem cấu trúc dữ liệu
-
-# Chạy thử với Vinhomes (DN BĐS lớn, dữ liệu sạch — dùng làm sample)
-sample = fetch_financials("VHM", period="year")
-# Đã ẩn các dòng in dữ liệu thô ra màn hình để tránh làm rối mắt
-# print("=== BALANCE SHEET ===")
-# print(sample["balance_sheet"].head())
+# (Đã chuyển vào khối __main__ để không chạy khi import module)
 
 
 # ## 2. Helper functions — lấy giá trị an toàn
@@ -415,6 +433,7 @@ def build_dataset(tickers: list, years_per_company: int = 7, source: str = "VCI"
     Args:
         tickers: list mã CK
         years_per_company: số năm gần nhất cần lấy (cần thêm 1 năm để tính YoY)
+        source: nguồn dữ liệu vnstock ("VCI" hoặc "TCBS")
 
     Returns:
         DataFrame với mỗi dòng = 1 (DN, năm)
@@ -432,29 +451,45 @@ def build_dataset(tickers: list, years_per_company: int = 7, source: str = "VCI"
     return pd.DataFrame(rows)
 
 
+def load_tickers_from_csv(csv_path: str = None) -> list:
+    """Đọc danh sách mã CK từ file CSV config thay vì hardcode.
+    
+    Args:
+        csv_path: đường dẫn file CSV (mặc định: DuLieu/tickers_bds.csv)
+    
+    Returns:
+        list các mã CK
+    """
+    if csv_path is None:
+        csv_path = TICKERS_CSV
+    
+    if os.path.exists(csv_path):
+        df = pd.read_csv(csv_path)
+        tickers = df["ticker"].tolist()
+        print(f"📋 Đã đọc {len(tickers)} mã CK từ {os.path.basename(csv_path)}")
+        return tickers
+    else:
+        # Fallback — danh sách cũ hardcode (để tương thích ngược)
+        print(f"⚠️ Không tìm thấy {csv_path}, dùng danh sách mặc định.")
+        return ["VHM", "VIC", "NVL", "KDH", "PDR", "DXG", "NLG", "DIG",
+                "HDG", "CEO", "KBC", "SZC", "IDC", "VRE", "SJS", "HDC",
+                "SCR", "AGG", "VPI", "HU1", "HQC", "ITA", "TGG", "HAR",
+                "NVT", "FLC", "ROS", "AMD", "HAI", "KLF"]
 
-# ### Chạy toàn bộ dataset (bỏ comment khi sẵn sàng)
-#
-# Cảnh báo: chạy 30 DN × 7 năm = ~5-10 phút phụ thuộc network.
 
-ALL_RE_TICKERS = ["VHM", "VIC", "NVL", "KDH", "PDR", "DXG", "NLG", "DIG",
-                  "HDG", "CEO", "KBC", "SZC", "IDC", "VRE", "SJS", "HDC",
-                  "SCR", "AGG", "VPI", "HU1", "HQC", "ITA", "TGG", "HAR",
-                  "NVT", "FLC", "ROS", "AMD", "HAI", "KLF"]
-
-print(f"\nBắt đầu lấy dữ liệu và tính đặc trưng cho {len(ALL_RE_TICKERS)} doanh nghiệp...")
-df_full = build_dataset(ALL_RE_TICKERS, years_per_company=8)
-
-# --- BỔ SUNG: Kiểm tra và loại bỏ dòng bị lỗi cấu trúc ---
-if not df_full.empty:
+def postprocess_dataset(df_full: pd.DataFrame) -> pd.DataFrame:
+    """Hậu xử lý: loại bỏ dòng lỗi + winsorize outlier."""
+    if df_full.empty:
+        return df_full
+        
+    # Kiểm tra và loại bỏ dòng bị lỗi cấu trúc
     before_len = len(df_full)
     df_full = df_full.dropna(subset=["ticker"], how="any")
     dropped = before_len - len(df_full)
     if dropped > 0:
         print(f"⚠️ Đã loại bỏ {dropped} dòng bị lỗi cấu trúc (thiếu ticker).")
 
-# --- BỔ SUNG: Winsorize để xử lý outlier cực đoan ---
-if not df_full.empty:
+    # Winsorize để xử lý outlier cực đoan
     print("Đang winsorize các giá trị cực đoan (clip ở percentile 1% và 99%)...")
     numeric_cols = df_full.select_dtypes(include=[np.number]).columns
     cols_to_skip = {"year_idx", "year", "M_Score_Flag"}
@@ -466,26 +501,40 @@ if not df_full.empty:
             df_full[col] = df_full[col].clip(q_low, q_high)
     print("✅ Winsorize hoàn tất.")
 
+    return df_full
+
+
+def save_results(df_full: pd.DataFrame, output_csv: str = None):
+    """Lưu kết quả vào MongoDB (nếu có) và CSV."""
+    if df_full.empty:
+        print("\nKhông có dữ liệu đặc trưng nào được tạo ra.")
+        return
+    
+    if output_csv is None:
+        output_csv = OUTPUT_CSV
+
     # In tổng kết data coverage
     print(f"\n📊 Tổng kết: {len(df_full)} dòng từ {df_full['ticker'].nunique()} DN")
     if 'year' in df_full.columns:
         print(f"   Năm: {int(df_full['year'].min())} → {int(df_full['year'].max())}")
         print(f"   Trung bình {len(df_full) / df_full['ticker'].nunique():.1f} năm/DN")
 
-# Lưu vào MongoDB
-if not df_full.empty:
-    records = df_full.to_dict(orient="records")
-    # Thay vì xóa toàn bộ, ta update từng dòng theo ticker và year
-    for r in records:
-        calculated_features_col.update_one(
-            {"ticker": r["ticker"], "year_idx": r["year_idx"]}, 
-            {"$set": r}, 
-            upsert=True
-        )
-    print(f"\n👉 Đã lưu {len(records)} dòng đặc trưng vào MongoDB (collection: calculated_features).")
-else:
-    print("\nKhông có dữ liệu đặc trưng nào được tạo ra.")
+    # Lưu vào MongoDB (nếu có kết nối)
+    if MONGO_AVAILABLE and calculated_features_col is not None:
+        records = df_full.to_dict(orient="records")
+        for r in records:
+            calculated_features_col.update_one(
+                {"ticker": r["ticker"], "year_idx": r["year_idx"]}, 
+                {"$set": r}, 
+                upsert=True
+            )
+        print(f"👉 Đã lưu {len(records)} dòng vào MongoDB (collection: calculated_features).")
+    else:
+        print("ℹ️ MongoDB không khả dụng — bỏ qua lưu DB.")
 
+    # Luôn lưu ra CSV (fallback chính)
+    df_full.to_csv(output_csv, index=False, encoding="utf-8-sig")
+    print(f"👉 Đã lưu {len(df_full)} dòng ra CSV: {os.path.basename(output_csv)}")
 
 
 # ## 9. Gắn nhãn (Labeling) — bước cần A1 (Finance Lead) làm thủ công
@@ -495,43 +544,87 @@ else:
 # - **1**: Cờ vàng (kiểm toán có ý kiến ngoại trừ/nhấn mạnh, bị HOSE/HNX nhắc nhở)
 # - **2**: Cờ đỏ (UBCKNN xử phạt, hồi tố BCTC, phá sản, lãnh đạo bị bắt)
 #
-# A1 lập file `labels.csv` với 3 cột: `ticker`, `year`, `label`. Sau đó merge vào dataset:
+# A1 lập file `labels.csv` với 3 cột: `ticker`, `year`, `label`. Sau đó merge vào dataset.
+# → Xem script train_model.py để chạy pipeline ML hoàn chỉnh.
 
 
-# labels = pd.read_csv("labels.csv")
-# df_labeled = df_full.merge(labels, on=["ticker", "year"], how="left")
-# print(df_labeled["label"].value_counts())
-
-
-
-# ## 10. Quick visualization — phân phối đặc trưng giữa các nhóm
-
-
-# import matplotlib.pyplot as plt
-# import seaborn as sns
+# ## 10. Chú ý quan trọng cho team
 #
-# fig, axes = plt.subplots(2, 3, figsize=(15, 8))
-# key_features = ["M_Score", "Z_Score", "OCF_to_NetIncome",
-#                 "Inventory_Ratio", "Debt_to_Equity", "Interest_Coverage"]
-# for ax, feat in zip(axes.flat, key_features):
-#     sns.boxplot(data=df_labeled, x="label", y=feat, ax=ax)
-#     ax.set_title(feat)
-# plt.tight_layout()
-# plt.savefig("feature_distributions.png", dpi=120)
+# 1. **Tên cột có thể khác**: vnstock thay đổi cấu trúc cột theo thời gian. Sau khi chạy ô đầu tiên
+#    (`fetch_financials("VHM")`), in ra `bs.columns.tolist()` và mapping lại tên trong các hàm phía trên.
+#
+# 2. **Quý vs Năm**: Hàm trên dùng `period="year"`. Có thể đổi sang `"quarter"` để có granularity
+#    cao hơn (nhiều dòng dữ liệu hơn). Nhưng phải điều chỉnh công thức Days_Inventory, growth rates… cho quý.
+#
+# 3. **Thuyết minh BCTC**: Module này chỉ xử lý 3 báo cáo chính. Phần *Giao dịch bên liên quan*
+#    và *Ý kiến kiểm toán* nằm trong thuyết minh PDF — sẽ do A3 xử lý riêng bằng PhoBERT.
+#
+# 4. **Backfill imbalanced**: BĐS gian lận là minority class (<10%). Khi train, dùng
+#    `scale_pos_weight` trong XGBoost hoặc SMOTE để cân bằng.
+#
+# 5. **Time leakage**: Đảm bảo train/test split theo *thời gian*, không random. Train trên
+#    2015-2022, test trên 2023-2025. Không bao giờ random split — sẽ data leak.
 
 
+# ============================================================
+# KHỐI THỰC THI CHÍNH — chỉ chạy khi gọi trực tiếp script
+# ============================================================
+if __name__ == "__main__":
+    # --- Parse tham số dòng lệnh ---
+    parser = argparse.ArgumentParser(
+        description="Feature Engineering — Trích xuất đặc trưng BCTC cho phát hiện gian lận BĐS"
+    )
+    parser.add_argument(
+        "--source", type=str, default="VCI", choices=["VCI", "TCBS"],
+        help="Nguồn dữ liệu vnstock: VCI (mặc định, 4-5 năm) hoặc TCBS (có thể nhiều năm hơn)"
+    )
+    parser.add_argument(
+        "--years", type=int, default=8,
+        help="Số năm gần nhất cần lấy cho mỗi DN (mặc định: 8)"
+    )
+    parser.add_argument(
+        "--tickers-csv", type=str, default=None,
+        help="Đường dẫn file CSV chứa danh sách mã CK (mặc định: DuLieu/tickers_bds.csv)"
+    )
+    parser.add_argument(
+        "--output", type=str, default=None,
+        help="Đường dẫn file CSV đầu ra (mặc định: calculated_features_full.csv)"
+    )
+    args = parser.parse_args()
 
-# ## 11. Chú ý quan trọng cho team
-#
-# 1. **Tên cột có thể khác**: vnstock thay đổi cấu trúc cột theo thời gian. Sau khi chạy ô đầu tiên (`fetch_financials("VHM")`), in ra `bs.columns.tolist()` và mapping lại tên trong các hàm phía trên cho khớp với output thực tế.
-#
-# 2. **Quý vs Năm**: Hàm trên dùng `period="year"`. Có thể đổi sang `"quarter"` để có granularity cao hơn (nhiều dòng dữ liệu hơn). Nhưng phải nhớ điều chỉnh công thức Days_Inventory, growth rates… cho quý.
-#
-# 3. **Thuyết minh BCTC**: Notebook này chỉ xử lý 3 báo cáo chính. Phần *Giao dịch bên liên quan* và *Ý kiến kiểm toán* nằm trong thuyết minh PDF — sẽ do A3 xử lý riêng bằng PhoBERT.
-#
-# 4. **Backfill imbalanced**: BĐS gian lận là minority class (<10%). Khi train, dùng `scale_pos_weight` trong XGBoost hoặc SMOTE để cân bằng.
-#
-# 5. **Time leakage**: Đảm bảo train/test split theo *thời gian*, không random. Train trên 2015-2022, test trên 2023-2025. Không bao giờ random split — sẽ data leak vì pattern lan từ năm trước sang năm sau.
+    # --- Thông báo trạng thái MongoDB ---
+    if MONGO_AVAILABLE:
+        print("✅ MongoDB đã kết nối thành công.")
+    else:
+        print("⚠️ MongoDB không khả dụng — chế độ CSV-only (vẫn chạy bình thường).")
 
+    # --- Đọc danh sách ticker từ CSV config ---
+    ALL_RE_TICKERS = load_tickers_from_csv(args.tickers_csv)
 
-print("Notebook ready. Chỉnh tên cột theo output vnstock thực tế trước khi chạy batch.")
+    # --- Chạy POC nhanh với VHM ---
+    print(f"\n🔍 Chạy thử nhanh với VHM (source={args.source})...")
+    sample = fetch_financials("VHM", period="year", source=args.source)
+    if sample["balance_sheet"] is not None and not sample["balance_sheet"].empty:
+        print(f"   ✅ VHM OK — {len(sample['balance_sheet'])} năm dữ liệu")
+    else:
+        print("   ❌ Không lấy được dữ liệu VHM — kiểm tra kết nối internet!")
+        sys.exit(1)
+
+    # --- Batch processing ---
+    print(f"\n🚀 Bắt đầu lấy dữ liệu và tính đặc trưng cho {len(ALL_RE_TICKERS)} DN")
+    print(f"   Source: {args.source} | Số năm/DN: {args.years}")
+    print(f"   {'='*50}")
+    
+    df_full = build_dataset(ALL_RE_TICKERS, years_per_company=args.years, source=args.source)
+
+    # --- Hậu xử lý ---
+    df_full = postprocess_dataset(df_full)
+
+    # --- Lưu kết quả ---
+    save_results(df_full, args.output)
+
+    print(f"\n{'='*50}")
+    print("✅ Feature Engineering hoàn tất!")
+    print("📌 Bước tiếp theo: Chờ A1 gửi labels.csv, rồi chạy:")
+    print("   python MaNguon/eda_analysis.py       # Phân tích khám phá")
+    print("   python MaNguon/train_model.py         # Huấn luyện mô hình")

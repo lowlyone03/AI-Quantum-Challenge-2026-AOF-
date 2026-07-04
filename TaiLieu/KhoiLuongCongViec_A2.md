@@ -21,12 +21,20 @@
   - [x] Thiết lập Data Warehouse với cấu trúc bảng (schema) minh bạch. *(Đã chuyển sang sử dụng MongoDB)*.
 
 * **Tuần 5–6: Xử lý Đặc trưng (Feature Engineering) & Khám phá Dữ liệu (EDA)**
-  - [x] Tính toán hàng loạt các chỉ số phát hiện gian lận: *Beneish M-Score*, *Altman Z-Score*. *(Đã tính đủ 33 đặc trưng chuẩn)*.
+  - [x] Tính toán hàng loạt các chỉ số phát hiện gian lận: *Beneish M-Score*, *Altman Z-Score*. *(Đã tính đủ 33 đặc trưng chuẩn — output: `calculated_features_full.csv`, 91 dòng × 37 cột)*.
   - *(Lưu ý về Dechow/Piotroski F-Score: Kế hoạch chung có nhắc đến F-Score, nhưng trong Bộ Từ điển Dữ liệu (Sheet 3) hiện chỉ chốt 32 đặc trưng mà không có F-Score. Bạn chỉ cần bám sát 32 đặc trưng của Excel, trừ khi nhóm có cập nhật mới).*
-  - [ ] Thực hiện EDA: So sánh sự khác biệt giữa tập doanh nghiệp có gian lận (fraud) và không gian lận (non-fraud). *(Đang chờ file `labels.csv` từ A1 để tiến hành vẽ biểu đồ)*.
+  - [x] **Script EDA đã tạo xong:** `MaNguon/eda_analysis.py` (886 dòng). Hỗ trợ 2 chế độ:
+    - `--no-labels`: Chạy ngay (phân phối, tương quan, outlier, data coverage)
+    - Mặc định: Cần `labels.csv` → boxplot, pairplot, kiểm định Mann-Whitney U
+  - [ ] **Chạy EDA đầy đủ** *(Đang chờ file `labels.csv` từ A1 để vẽ biểu đồ so sánh fraud vs non-fraud)*.
 
 * **Tuần 7–8: Huấn luyện Mô hình Cơ sở (Baseline)**
-  - [ ] Train mô hình đầu tiên bằng thuật toán *Logistic Regression* và *XGBoost*.
+  - [x] **Script training pipeline đã tạo xong:** `MaNguon/train_model.py` (1076 dòng). Bao gồm:
+    - 3 mô hình: Logistic Regression, XGBoost, Random Forest
+    - SMOTE xử lý mất cân bằng, train/test split theo thời gian
+    - AUC-ROC, Confusion Matrix, Feature Importance, SHAP
+    - Hỗ trợ `--binary` (2 lớp) và `--multiclass` (3 lớp)
+  - [ ] **Chạy train mô hình** *(Chờ `labels.csv` từ A1)*.
   - [ ] Lấy điểm độ chính xác (AUC sơ bộ) để điền vào hồ sơ thi Vòng 1.
 
 ---
@@ -59,6 +67,26 @@
 
 * **Tuần chạy nước rút:**
   - [ ] **Stress test**: Chạy mô hình trên các doanh nghiệp hoàn toàn mới chưa từng xuất hiện trong lúc train (để kiểm tra khả năng tổng quát hóa - generalization trên dữ liệu lạ), để chắc chắn không lỗi/không crash khi demo.
+
+---
+
+## 🛠 CÔNG CỤ CLI ĐÃ SẴN SÀNG
+
+Tất cả các script dưới đây đã được tạo xong và sẵn sàng chạy:
+
+| Script | Mô tả | Lệnh chạy |
+|---|---|---|
+| `feature_engineering.py` | Cào BCTC + tính 33 đặc trưng | `python MaNguon/feature_engineering.py` |
+| `eda_analysis.py` | Phân tích EDA (có/không labels) | `python MaNguon/eda_analysis.py --no-labels` |
+| `train_model.py` | Huấn luyện 3 mô hình ML | `python MaNguon/train_model.py --binary` |
+| `export_template.py` | Tạo template labels cho A1 | `python MaNguon/export_template.py` |
+| `export_features_data.py` | Xuất features từ MongoDB/CSV | `python MaNguon/export_features_data.py` |
+
+**Tùy chọn nâng cao:**
+```bash
+python MaNguon/feature_engineering.py --source TCBS --years 10   # Nguồn TCBS, 10 năm
+python MaNguon/train_model.py --binary --test-year 2024          # Binary, test từ 2024
+```
 
 ---
 

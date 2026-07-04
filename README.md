@@ -13,12 +13,42 @@ Dự án tham dự cuộc thi **AI-Quantum Challenge 2026** (Chung kết dự ki
 3. **Lớp 3 (Network Graph):** Sử dụng đồ thị mạng lưới để vẽ sơ đồ giao dịch bên liên quan, qua đó phát hiện các công ty vệ tinh bất thường.
 
 ### 📁 Cấu trúc File (Nhóm A)
-- `feature_engineering.py`: Script tự động cào BCTC 10 năm của các công ty chứng khoán, làm sạch dữ liệu và xuất ra 30+ đặc trưng (features) phục vụ huấn luyện mô hình.
-- `Data_Dictionary_NhomA_BDS.xlsx`: Từ điển định nghĩa chi tiết các biến và công thức tính toán tài chính.
-- `test_results.csv`: File dữ liệu dạng bảng chứa toàn bộ kết quả sau khi chạy script trích xuất.
+
+```
+AI-Quantum Challenge 2026(AOF)/
+├── DuLieu/                               # Dữ liệu thô & config
+│   ├── Data_Dictionary_NhomA_BDS.xlsx    # Từ điển định nghĩa chi tiết các biến & công thức
+│   └── tickers_bds.csv                   # [MỚI] Config danh sách 30 mã CK BĐS (phân nhóm A/B/C)
+│
+├── MaNguon/                              # Mã nguồn chính
+│   ├── feature_engineering.py            # Script tự động cào BCTC + tính 33 đặc trưng
+│   ├── eda_analysis.py                   # [MỚI] Phân tích khám phá dữ liệu (EDA)
+│   ├── train_model.py                    # [MỚI] Pipeline huấn luyện mô hình ML
+│   ├── test_validation.py                # Kiểm tra tính hợp lệ của dữ liệu
+│   ├── export_features_data.py           # Xuất dữ liệu features từ MongoDB/CSV
+│   └── export_template.py               # Tạo file template labels cho A1
+│
+├── TaiLieu/                              # Tài liệu dự án
+│   ├── KhoiLuongCongViec_A2.md           # Lộ trình công việc chi tiết cho A2
+│   ├── Nhat_ky_cong_viec.md              # Nhật ký tiến độ theo ngày
+│   ├── TongHop_ThuatToan_CongThuc.md     # Tổng hợp tất cả thuật toán & công thức
+│   └── ...                               # Các tài liệu Word, PDF khác
+│
+├── KetQua/                               # [MỚI] Thư mục output
+│   ├── EDA/                              # Biểu đồ EDA (tạo khi chạy eda_analysis.py)
+│   ├── Models/                           # Mô hình .joblib (tạo khi chạy train_model.py)
+│   └── Training/                         # Biểu đồ ROC, confusion matrix, etc.
+│
+├── TriThuc/                              # Tri thức tham khảo (hiện trống)
+├── FileTam/                              # File tạm (test_results.csv, extracted_text, etc.)
+│
+├── calculated_features_full.csv          # Output chính: 91 dòng × 37 cột (30 DN × ~3 năm)
+├── template_labels.csv                   # Template gửi A1 điền nhãn gian lận
+└── README.md                             # File này
+```
 
 ### 📊 Giải thích các chỉ số tài chính cốt lõi (Features)
-Sau khi chạy script `feature_engineering.py`, file `test_results.csv` sẽ được sinh ra chứa hơn 30 đặc trưng tài chính. Dưới đây là "từ điển mini" giải thích ý nghĩa các cột quan trọng nhất:
+Sau khi chạy script `feature_engineering.py`, file `calculated_features_full.csv` sẽ được sinh ra chứa 33 đặc trưng tài chính. Dưới đây là "từ điển mini" giải thích ý nghĩa các cột quan trọng nhất:
 
 **1. Nhóm chỉ số phá sản (Altman Z-Score)**
 - `Z_Score`: Điểm tổng hợp rủi ro phá sản.
@@ -41,7 +71,7 @@ Sau khi chạy script `feature_engineering.py`, file `test_results.csv` sẽ đ�
 - `OCF_to_NetIncome`: (Dòng tiền HĐKD / Lợi nhuận sau thuế). Nếu Lợi nhuận cao ngất ngưởng nhưng dòng tiền âm (tỷ lệ < 0), chứng tỏ DN chỉ "lãi trên giấy", không thu được tiền tươi.
 - `Rev_vs_Receivable_Gap`: Chênh lệch giữa Tốc độ tăng doanh thu và Tốc độ tăng khoản phải thu. Mánh khóe ghi nhận khống doanh thu.
 
-*(Chi tiết công thức của toàn bộ 30+ biến vui lòng xem trong file `Data_Dictionary_NhomA_BDS.xlsx`)*
+*(Chi tiết công thức của toàn bộ 33 biến vui lòng xem trong file `Data_Dictionary_NhomA_BDS.xlsx` hoặc `TongHop_ThuatToan_CongThuc.md`)*
 
 ---
 
@@ -62,21 +92,63 @@ Sau khi chạy script `feature_engineering.py`, file `test_results.csv` sẽ đ�
 - Hệ điều hành: Windows / macOS / Linux.
 
 ### 2. Cài đặt thư viện
-Mở Terminal/Command Prompt và chạy lệnh sau để cài đặt các thư viện cần thiết:
+
+**Nhóm A (Phát hiện gian lận BCTC):**
 ```bash
-pip install vnstock pandas numpy scikit-learn xgboost matplotlib seaborn qiskit qiskit-optimization qiskit-aer cvxpy fastapi uvicorn streamlit
+pip install vnstock pandas numpy scikit-learn xgboost matplotlib seaborn scipy imbalanced-learn joblib shap
 ```
 
-### 3. Chạy thử nghiệm trích xuất dữ liệu (Nhóm A)
-Để chạy kịch bản tự động tải và tính toán M-Score, Z-Score cho các công ty BĐS mẫu (VHM, NVL, HU1):
+**Nhóm B (Quantum Optimization):**
 ```bash
-# Đối với Windows PowerShell (Khuyên dùng để tránh lỗi font chữ):
-$env:PYTHONIOENCODING="utf-8"; python feature_engineering.py
-
-# Đối với các Terminal khác (Linux/Mac/CMD):
-python feature_engineering.py
+pip install qiskit qiskit-optimization qiskit-aer cvxpy fastapi uvicorn streamlit
 ```
-*Lưu ý: Quá trình chạy có thể mất vài giây để kết nối với API của vnstock.*
+
+### 3. Chạy Pipeline Nhóm A (từ đầu)
+
+```bash
+# Bước 1: Cào dữ liệu & tính đặc trưng (5-10 phút)
+$env:PYTHONIOENCODING="utf-8"; python MaNguon/feature_engineering.py
+
+# Bước 2: Tạo file template gửi cho A1 điền nhãn
+$env:PYTHONIOENCODING="utf-8"; python MaNguon/export_template.py
+
+# Bước 3: Chạy EDA sơ bộ (chạy ngay, không cần labels)
+$env:PYTHONIOENCODING="utf-8"; python MaNguon/eda_analysis.py --no-labels
+
+# Bước 4: Khi A1 gửi labels.csv → EDA đầy đủ
+$env:PYTHONIOENCODING="utf-8"; python MaNguon/eda_analysis.py
+
+# Bước 5: Huấn luyện mô hình
+$env:PYTHONIOENCODING="utf-8"; python MaNguon/train_model.py --binary
+```
+
+### 4. Tùy chọn nâng cao
+
+```bash
+# Dùng nguồn TCBS (có thể nhiều năm dữ liệu hơn VCI)
+python MaNguon/feature_engineering.py --source TCBS --years 10
+
+# Train multiclass (3 lớp: bình thường, cờ vàng, cờ đỏ)
+python MaNguon/train_model.py --multiclass
+
+# Tùy chỉnh năm cutoff cho test set
+python MaNguon/train_model.py --binary --test-year 2024
+```
+
+---
+
+## 📋 Trạng thái hiện tại (Cập nhật: 03/07/2026)
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Cào dữ liệu 30 DN BĐS | ✅ Hoàn thành | 91 dòng × 37 cột |
+| Feature Engineering (33 đặc trưng) | ✅ Hoàn thành | M-Score, Z-Score, BĐS-specific |
+| MongoDB Data Warehouse | ✅ Hoàn thành | Có fallback CSV-only |
+| Script EDA | ✅ Sẵn sàng | Chờ labels để chạy đầy đủ |
+| Script Training Pipeline | ✅ Sẵn sàng | LR + XGBoost + RF + SMOTE + SHAP |
+| **Labels từ A1** | ⏳ **Đang chờ** | **Blocker chính** |
+| NLP (PhoBERT) — Lớp 2 | 🔲 Chưa bắt đầu | Phụ trách: A3 |
+| Network Graph — Lớp 3 | 🔲 Chưa bắt đầu | Phụ trách: A3 |
 
 ---
 **Dự án đang trong giai đoạn phát triển (Vòng 1 - Xây dựng Baseline).** Mọi đóng góp và cập nhật vui lòng tham khảo bảng kế hoạch tiến độ chung.
